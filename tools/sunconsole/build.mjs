@@ -8,6 +8,17 @@ import { unzipSync, zipSync, strToU8 } from 'fflate';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const packPath = path.join(root, 'grief/pack.zip');
 const entries = unzipSync(fs.readFileSync(packPath));
+const vanillaOverrides = [
+  'assets/minecraft/textures/gui/sprites/dialog/warning_button.png',
+  'assets/minecraft/textures/gui/sprites/dialog/warning_button_disabled.png',
+  'assets/minecraft/textures/gui/sprites/dialog/warning_button_highlighted.png',
+  ...['button', 'button_highlighted', 'text_field', 'text_field_highlighted'].flatMap(name => [
+    `assets/minecraft/textures/gui/sprites/widget/${name}.png`,
+    `assets/minecraft/textures/gui/sprites/widget/${name}.png.mcmeta`
+  ]),
+  ...[63, 69, 75, 84, 88, 97].map(version => `compat_${version}/assets/minecraft/shaders/core/gui.fsh`)
+];
+for (const name of vanillaOverrides) delete entries[name];
 const sourceDir = path.join(root, 'tools/sunconsole/svg');
 fs.mkdirSync(sourceDir, { recursive: true });
 const atlas = PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/font/text.png']));
@@ -79,12 +90,16 @@ saveSvg('bg_sheet', 480, 216, `
   <rect x=".5" y=".5" width="479" height="215" rx="12" fill="url(#glass)" stroke="url(#edge)"/>
   <rect x="1.7" y="1.7" width="476.6" height="212.6" rx="10.8" fill="none" stroke="#e9efff" stroke-opacity=".09" stroke-width=".65"/>
   <path d="M16 3H464" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="1"/>
-  <rect x="221" y="4.5" width="38" height="2" rx="1" fill="#d4dded" fill-opacity=".45"/>
+  <path d="M10 30.5H470" fill="none" stroke="#d4dded" stroke-opacity=".34" stroke-width=".65"/>
+  <path d="M10 31.3H470" fill="none" stroke="#080d19" stroke-opacity=".25" stroke-width=".65"/>
   <rect x="9.5" y="65.5" width="461" height="140" rx="10" fill="url(#well)" stroke="url(#edge)" stroke-width=".8"/>
   <rect x="10.7" y="66.7" width="458.6" height="137.6" rx="8.8" fill="none" stroke="#e5edff" stroke-opacity=".07" stroke-width=".65"/>
 `);
 
-saveSvg('title', 66, 16, pixelText('Консоль', 0, 0, 14));
+saveSvg('title', 88, 16, `
+  <path d="m1.5 3.5 5 4.5-5 4.5M9.5 12.5h6" fill="none" stroke="#eaf3ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  ${pixelText('Консоль', 22, 0, 14)}
+`);
 saveSvg('close_x', 19, 18, `
   <circle cx="9" cy="8.5" r="6.4" fill="url(#glass)" stroke="url(#edge)" stroke-width=".7"/>
   <path d="m6.8 6.3 4.4 4.4m0-4.4-4.4 4.4" stroke="#e4ecfa" stroke-width=".9" stroke-linecap="round"/>
@@ -105,17 +120,18 @@ for (const [name, caption, advance] of tabs) {
     `);
   }
 }
-saveSvg('btn_send_green', 109, 20, `
-  <rect x=".5" y=".5" width="108" height="19" rx="9.5" fill="url(#green)" stroke="#dcffe5" stroke-opacity=".62" stroke-width=".8"/>
-  <path d="M11 2h87" stroke="#e2ffea" stroke-opacity=".25" stroke-linecap="round"/>
-  ${pixelText('Отправить', 54.5, 5, 10, true, '#f3fff5')}
+saveSvg('btn_send_green', 110, 20, `
+  <rect width="110" height="20" fill="#18222f"/>
+  <rect x=".5" y=".5" width="109" height="19" rx="3.5" fill="url(#active)" stroke="url(#edge)" stroke-width=".8"/>
+  <path d="M5 2h100" stroke="#ecf6ff" stroke-opacity=".2" stroke-linecap="round"/>
+  ${pixelText('Отправить', 55, 5, 10, true, '#f2f8ff')}
 `);
 
 const uiPath = 'assets/sunconsole/font/ui.json';
 const ui = JSON.parse(Buffer.from(entries[uiPath]).toString());
 for (const provider of ui.providers) {
   if (provider.type !== 'bitmap' || provider.file.endsWith('bg_sheet.png')) continue;
-  provider.ascent = provider.file.includes('tab_') || provider.file.includes('close_') || provider.file.includes('minimize') ? 7 : 12;
+  provider.ascent = provider.file.includes('send') ? 13 : provider.file.includes('tab_') || provider.file.includes('close_') || provider.file.includes('minimize') ? 7 : 12;
   provider.height = provider.file.includes('tab_') ? 18 : provider.file.includes('title') ? 16 : provider.file.includes('send') ? 20 : 18;
 }
 ui.providers.push({ type: 'bitmap', file: 'sunconsole:gui/minimize.png', height: 18, ascent: 7, chars: ['\uE111'] });

@@ -24,7 +24,8 @@
   <rect x=".5" y=".5" width="479" height="215" rx="12" fill="url(#glass)" stroke="url(#edge)"/>
   <rect x="1.7" y="1.7" width="476.6" height="212.6" rx="10.8" fill="none" stroke="#e9efff" stroke-opacity=".09" stroke-width=".65"/>
   <path d="M16 3H464" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="1"/>
-  <rect x="221" y="4.5" width="38" height="2" rx="1" fill="#d4dded" fill-opacity=".45"/>
+  <path d="M10 30.5H470" fill="none" stroke="#d4dded" stroke-opacity=".34" stroke-width=".65"/>
+  <path d="M10 31.3H470" fill="none" stroke="#080d19" stroke-opacity=".25" stroke-width=".65"/>
   <rect x="9.5" y="65.5" width="461" height="140" rx="10" fill="url(#well)" stroke="url(#edge)" stroke-width=".8"/>
   <rect x="10.7" y="66.7" width="458.6" height="137.6" rx="8.8" fill="none" stroke="#e5edff" stroke-opacity=".07" stroke-width=".65"/>
 </svg>

@@ -8,9 +8,14 @@ import { unzipSync } from 'fflate';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const entries = unzipSync(fs.readFileSync(path.join(root, 'grief/pack.zip')));
 const font = JSON.parse(Buffer.from(entries['assets/sunconsole/font/ui.json']).toString());
+const globalGui = Object.keys(entries).filter(name =>
+  name.startsWith('assets/minecraft/textures/gui/sprites/widget/')
+  || name.startsWith('assets/minecraft/textures/gui/sprites/dialog/')
+  || /\/shaders\/core\/gui\.fsh$/.test(name));
+assert.deepEqual(globalGui, [], 'Console pack must not override shared GUI assets');
 const expected = new Map([
   ['\uE100', 121], ['\uE101', 121], ['\uE102', 121], ['\uE103', 121],
-  ['\uE110', 20], ['\uE111', 20], ['\uE140', 67], ['\uE150', 110],
+  ['\uE110', 20], ['\uE111', 20], ['\uE140', 89], ['\uE150', 111],
   ['\uE120', 48], ['\uE121', 48], ['\uE122', 48], ['\uE123', 48],
   ['\uE124', 64], ['\uE125', 64], ['\uE126', 68], ['\uE127', 68]
 ]);
@@ -42,6 +47,18 @@ for (const provider of font.providers) {
   }
 }
 assert.equal(expected.size, 0, 'Missing console glyphs');
+const send = PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/gui/btn_send_green.png']));
+assert.equal(send.width, 220);
+assert.equal(send.height, 40);
+for (let offset = 3; offset < send.data.length; offset += 4) {
+  assert.equal(send.data[offset], 255, 'Submit skin must cover the vanilla background');
+}
+const sendProvider = font.providers.find(provider => provider.file?.endsWith('/btn_send_green.png'));
+assert.equal(sendProvider.ascent, 13, 'Submit glyph must start at widget top');
+const submitWidth = 110;
+const labelAdvance = -3 + 111 - 4;
+assert(labelAdvance <= submitWidth - 4, 'Native button must not scroll the image label');
+assert.equal((submitWidth - labelAdvance) / 2 - 3, 0, 'Submit image must cover widget left edge');
 const background = PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/gui/bg_sheet.png']));
 const centerAlpha = background.data[((background.height / 2) * background.width + background.width / 2) * 4 + 3];
 assert(centerAlpha > 64 && centerAlpha < 200, `Glass opacity ${centerAlpha}`);
@@ -53,4 +70,4 @@ for (const [name, data] of Object.entries(entries)) {
     JSON.parse(Buffer.from(data).toString());
   }
 }
-console.log(`Verified ${found.size} glyph advances, transparency, log bounds and namespace JSON`);
+console.log(`Verified ${found.size} glyph advances, transparency, log bounds, namespace JSON and vanilla GUI isolation`);
