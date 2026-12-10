@@ -15,7 +15,8 @@ const globalGui = Object.keys(entries).filter(name =>
 assert.deepEqual(globalGui, [], 'Console pack must not override shared GUI assets');
 const expected = new Map([
   ['\uE100', 121], ['\uE101', 121], ['\uE102', 121], ['\uE103', 121],
-  ['\uE110', 20], ['\uE111', 20], ['\uE140', 89], ['\uE150', 111],
+  ['\uE110', 20], ['\uE111', 20], ['\uE140', 89], ['\uE150', 125],
+  ['\uE160', 121], ['\uE161', 121], ['\uE162', 121], ['\uE163', 121],
   ['\uE120', 48], ['\uE121', 48], ['\uE122', 48], ['\uE123', 48],
   ['\uE124', 64], ['\uE125', 64], ['\uE126', 68], ['\uE127', 68]
 ]);
@@ -48,17 +49,31 @@ for (const provider of font.providers) {
 }
 assert.equal(expected.size, 0, 'Missing console glyphs');
 const send = PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/gui/btn_send_green.png']));
-assert.equal(send.width, 220);
-assert.equal(send.height, 40);
-for (let offset = 3; offset < send.data.length; offset += 4) {
-  assert.equal(send.data[offset], 255, 'Submit skin must cover the vanilla background');
+assert.equal(send.width, 248);
+assert.equal(send.height, 48);
+for (let y = 8; y < 48; y++) {
+  for (let x = 24; x < 224; x++) {
+    assert.equal(send.data[(y * send.width + x) * 4 + 3], 255, 'Submit skin must cover the vanilla background');
+  }
 }
 const sendProvider = font.providers.find(provider => provider.file?.endsWith('/btn_send_green.png'));
-assert.equal(sendProvider.ascent, 13, 'Submit glyph must start at widget top');
-const submitWidth = 110;
-const labelAdvance = -3 + 111 - 4;
+assert.equal(sendProvider.ascent, 17, 'Submit skin must fit above the bottom clipping boundary');
+const submitWidth = 100;
+const labelAdvance = -193 + 480 - 302 + 125 - 16;
 assert(labelAdvance <= submitWidth - 4, 'Native button must not scroll the image label');
-assert.equal((submitWidth - labelAdvance) / 2 - 3, 0, 'Submit image must cover widget left edge');
+assert.equal((submitWidth - labelAdvance) / 2 - 15, -12, 'Submit skin must extend left of widget by twelve pixels');
+assert.equal(190 + (submitWidth - labelAdvance) / 2 - 193, 0, 'Input frame must align with canvas');
+const field = PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/gui/field_sheet.png']));
+for (let y = 12; y < 44; y++) {
+  for (let x = 24; x < 936; x++) {
+    assert.equal(field.data[(y * field.width + x) * 4 + 3], 51, 'Input tint must leave text and cursor visible');
+  }
+}
+for (let x = 16; x < 944; x++) {
+  for (const y of [8, 9, 46, 47]) {
+    assert.equal(field.data[(y * field.width + x) * 4 + 3], 255, 'Input frame must cover vanilla horizontal borders');
+  }
+}
 const background = PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/gui/bg_sheet.png']));
 const centerAlpha = background.data[((background.height / 2) * background.width + background.width / 2) * 4 + 3];
 assert(centerAlpha > 64 && centerAlpha < 200, `Glass opacity ${centerAlpha}`);

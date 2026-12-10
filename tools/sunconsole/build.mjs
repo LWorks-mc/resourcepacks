@@ -89,7 +89,6 @@ function saveSvg(name, width, height, content, scale = 2) {
 saveSvg('bg_sheet', 480, 216, `
   <rect x=".5" y=".5" width="479" height="215" rx="12" fill="url(#glass)" stroke="url(#edge)"/>
   <rect x="1.7" y="1.7" width="476.6" height="212.6" rx="10.8" fill="none" stroke="#e9efff" stroke-opacity=".09" stroke-width=".65"/>
-  <path d="M16 3H464" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="1"/>
   <path d="M10 30.5H470" fill="none" stroke="#d4dded" stroke-opacity=".34" stroke-width=".65"/>
   <path d="M10 31.3H470" fill="none" stroke="#080d19" stroke-opacity=".25" stroke-width=".65"/>
   <rect x="9.5" y="65.5" width="461" height="140" rx="10" fill="url(#well)" stroke="url(#edge)" stroke-width=".8"/>
@@ -115,27 +114,34 @@ for (const [name, caption, advance] of tabs) {
     const width = advance - 1;
     saveSvg(`tab_${name}_${active ? 'on' : 'off'}`, width, 18, `
       <rect x=".5" y=".5" width="${width - 1}" height="17" rx="8.5" fill="url(#${active ? 'active' : 'glass'})" stroke="url(#edge)" stroke-width=".8"/>
-      <path d="M9 2h${width - 18}" stroke="#eef7ff" stroke-opacity="${active ? '.32' : '.13'}" stroke-linecap="round"/>
       ${pixelText(caption, width / 2, 4, 10, true, active ? '#f5fbff' : '#d4ddea')}
     `);
   }
 }
-saveSvg('btn_send_green', 110, 20, `
-  <rect width="110" height="20" fill="#18222f"/>
-  <rect x=".5" y=".5" width="109" height="19" rx="3.5" fill="url(#active)" stroke="url(#edge)" stroke-width=".8"/>
-  <path d="M5 2h100" stroke="#ecf6ff" stroke-opacity=".2" stroke-linecap="round"/>
-  ${pixelText('Отправить', 55, 5, 10, true, '#f2f8ff')}
+saveSvg('btn_send_green', 124, 24, `
+  <rect width="124" height="24" rx="12" fill="#1b2737"/>
+  <rect x=".5" y=".5" width="123" height="23" rx="11.5" fill="url(#active)" stroke="url(#edge)" stroke-width=".8"/>
+  ${pixelText('Отправить', 62, 7, 10, true, '#f2f8ff')}
+`);
+saveSvg('field_sheet', 480, 64, `
+  <defs><mask id="input_aperture"><rect width="480" height="28" fill="white"/><rect x="12" y="6" width="456" height="16" fill="black"/></mask></defs>
+  <g mask="url(#input_aperture)">
+    <rect x=".5" y=".5" width="479" height="27" rx="13.5" fill="#1b2737"/>
+    <rect x=".5" y=".5" width="479" height="27" rx="13.5" fill="url(#glass)" stroke="url(#edge)" stroke-width=".8"/>
+  </g>
+  <rect x="12" y="6" width="456" height="16" fill="#87c3ff" fill-opacity=".2"/>
 `);
 
 const uiPath = 'assets/sunconsole/font/ui.json';
 const ui = JSON.parse(Buffer.from(entries[uiPath]).toString());
 for (const provider of ui.providers) {
   if (provider.type !== 'bitmap' || provider.file.endsWith('bg_sheet.png')) continue;
-  provider.ascent = provider.file.includes('send') ? 13 : provider.file.includes('tab_') || provider.file.includes('close_') || provider.file.includes('minimize') ? 7 : 12;
-  provider.height = provider.file.includes('tab_') ? 18 : provider.file.includes('title') ? 16 : provider.file.includes('send') ? 20 : 18;
+  provider.ascent = provider.file.includes('field_sheet') ? 47 : provider.file.includes('send') ? 17 : provider.file.includes('tab_') || provider.file.includes('close_') || provider.file.includes('minimize') ? 7 : 12;
+  provider.height = provider.file.includes('field_sheet') ? 64 : provider.file.includes('tab_') ? 18 : provider.file.includes('title') ? 16 : provider.file.includes('send') ? 24 : 18;
 }
 ui.providers.push({ type: 'bitmap', file: 'sunconsole:gui/minimize.png', height: 18, ascent: 7, chars: ['\uE111'] });
-ui.providers = ui.providers.filter((p, index, list) => p.file !== 'sunconsole:gui/minimize.png' || index === list.findIndex(q => q.file === p.file));
+ui.providers.push({ type: 'bitmap', file: 'sunconsole:gui/field_sheet.png', height: 64, ascent: 47, chars: ['\uE160\uE161\uE162\uE163'] });
+ui.providers = ui.providers.filter((p, index, list) => !p.file || index === list.findIndex(q => q.file === p.file));
 entries[uiPath] = strToU8(JSON.stringify(ui, null, 2));
 
 const fixture = { canvas_width: 480, canvas_height: 216, row_height: 9, log_top: 72, log_rows: 14, tab_advances: [48, 48, 64, 68] };

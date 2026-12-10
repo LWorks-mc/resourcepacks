@@ -22,6 +22,5 @@
   </linearGradient>
 </defs>
       <rect x=".5" y=".5" width="46" height="17" rx="8.5" fill="url(#glass)" stroke="url(#edge)" stroke-width=".8"/>
-      <path d="M9 2h29" stroke="#eef7ff" stroke-opacity=".13" stroke-linecap="round"/>
       <path d="M0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1z" transform="translate(16,4) scale(0.8333333333333334)" fill="#d4ddea"/><path d="M1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1z" transform="translate(21,4) scale(0.8333333333333334)" fill="#d4ddea"/><path d="M1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1z" transform="translate(26,4) scale(0.8333333333333334)" fill="#d4ddea"/>
     <rect x="46.5" y="17.5" width=".5" height=".5" fill="white" fill-opacity=".01"/></svg>
