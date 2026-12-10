@@ -1,0 +1,129 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Resvg } from '@resvg/resvg-js';
+import { PNG } from 'pngjs';
+import { unzipSync, zipSync, strToU8 } from 'fflate';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const packPath = path.join(root, 'grief/pack.zip');
+const entries = unzipSync(fs.readFileSync(packPath));
+const sourceDir = path.join(root, 'tools/sunconsole/svg');
+fs.mkdirSync(sourceDir, { recursive: true });
+const atlas = PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/font/text.png']));
+const textProvider = JSON.parse(Buffer.from(entries['assets/sunconsole/font/text.json']).toString()).providers[1];
+const glyphs = new Map();
+for (const [row, chars] of textProvider.chars.entries()) {
+  for (const [column, char] of [...chars].entries()) {
+    if (char === '\0') continue;
+    const pixels = [];
+    let right = 0;
+    for (let y = 0; y < 12; y++) {
+      for (let x = 0; x < 9; x++) {
+        const alpha = atlas.data[((row * 12 + y) * atlas.width + column * 9 + x) * 4 + 3];
+        if (!alpha) continue;
+        right = Math.max(right, x + 1);
+        pixels.push(`M${x} ${y}h1v1h-1z`);
+      }
+    }
+    glyphs.set(char, { path: pixels.join(''), right });
+  }
+}
+
+function pixelText(text, x, y, height = 10, centered = false, color = '#f2f6ff') {
+  const scale = height / 12;
+  const advance = char => char === ' ' ? 4 : Math.floor((glyphs.get(char)?.right ?? 5) * scale + 0.5) + 1;
+  const width = [...text].reduce((sum, char) => sum + advance(char), 0);
+  let cursor = centered ? x - width / 2 : x;
+  return [...text].map(char => {
+    const glyph = glyphs.get(char);
+    const shape = glyph ? `<path d="${glyph.path}" transform="translate(${cursor},${y}) scale(${scale})" fill="${color}"/>` : '';
+    cursor += advance(char);
+    return shape;
+  }).join('');
+}
+
+const defs = `<defs>
+  <linearGradient id="glass" x1="0" y1="0" x2="0.2" y2="1" gradientUnits="objectBoundingBox">
+    <stop stop-color="#dce7ff" stop-opacity=".22"/><stop offset=".13" stop-color="#151b2a" stop-opacity=".51"/>
+    <stop offset=".66" stop-color="#080c18" stop-opacity=".43"/><stop offset="1" stop-color="#becbdf" stop-opacity=".12"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2=".75" y2="1">
+    <stop stop-color="#f5f8ff" stop-opacity=".88"/><stop offset=".18" stop-color="#e1eaff" stop-opacity=".4"/>
+    <stop offset=".5" stop-color="#b9c9e6" stop-opacity=".13"/><stop offset=".8" stop-color="#eff5ff" stop-opacity=".38"/>
+    <stop offset="1" stop-color="#f1f5ff" stop-opacity=".65"/>
+  </linearGradient>
+  <linearGradient id="well" x1="0" y1="0" x2=".1" y2="1">
+    <stop stop-color="#dce9ff" stop-opacity=".14"/><stop offset=".2" stop-color="#0a0f1b" stop-opacity=".2"/>
+    <stop offset="1" stop-color="#060b15" stop-opacity=".3"/>
+  </linearGradient>
+  <linearGradient id="active" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#d9f3ff" stop-opacity=".3"/><stop offset=".5" stop-color="#4f7695" stop-opacity=".2"/>
+    <stop offset="1" stop-color="#b7d7e8" stop-opacity=".14"/>
+  </linearGradient>
+  <linearGradient id="green" x1="0" y1="0" x2=".2" y2="1">
+    <stop stop-color="#baffcf" stop-opacity=".75"/><stop offset=".16" stop-color="#53e47a" stop-opacity=".68"/>
+    <stop offset=".7" stop-color="#2bb850" stop-opacity=".6"/><stop offset="1" stop-color="#9df8b3" stop-opacity=".65"/>
+  </linearGradient>
+</defs>`;
+
+function saveSvg(name, width, height, content, scale = 2) {
+  const marker = name === 'bg_sheet' ? '' : `<rect x="${width - .5}" y="${height - .5}" width=".5" height=".5" fill="white" fill-opacity=".01"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${defs}${content}${marker}</svg>`;
+  fs.writeFileSync(path.join(sourceDir, `${name}.svg`), svg);
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: width * scale } }).render().asPng();
+  entries[`assets/sunconsole/textures/gui/${name}.png`] = png;
+}
+
+saveSvg('bg_sheet', 480, 216, `
+  <rect x=".5" y=".5" width="479" height="215" rx="12" fill="url(#glass)" stroke="url(#edge)"/>
+  <rect x="1.7" y="1.7" width="476.6" height="212.6" rx="10.8" fill="none" stroke="#e9efff" stroke-opacity=".09" stroke-width=".65"/>
+  <path d="M16 3H464" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="1"/>
+  <rect x="221" y="4.5" width="38" height="2" rx="1" fill="#d4dded" fill-opacity=".45"/>
+  <rect x="9.5" y="65.5" width="461" height="140" rx="10" fill="url(#well)" stroke="url(#edge)" stroke-width=".8"/>
+  <rect x="10.7" y="66.7" width="458.6" height="137.6" rx="8.8" fill="none" stroke="#e5edff" stroke-opacity=".07" stroke-width=".65"/>
+`);
+
+saveSvg('title', 66, 16, pixelText('Консоль', 0, 0, 14));
+saveSvg('close_x', 19, 18, `
+  <circle cx="9" cy="8.5" r="6.4" fill="url(#glass)" stroke="url(#edge)" stroke-width=".7"/>
+  <path d="m6.8 6.3 4.4 4.4m0-4.4-4.4 4.4" stroke="#e4ecfa" stroke-width=".9" stroke-linecap="round"/>
+`);
+saveSvg('minimize', 19, 18, `
+  <rect x="2.6" y="2.1" width="12.8" height="12.8" rx="6.4" fill="url(#glass)" stroke="url(#edge)" stroke-width=".7"/>
+  <path d="M6 9h6" stroke="#e4ecfa" stroke-width=".9" stroke-linecap="round"/>
+`);
+
+const tabs = [['all', 'Все', 48], ['chat', 'Чат', 48], ['console', 'Консоль', 64], ['commands', 'Команды', 68]];
+for (const [name, caption, advance] of tabs) {
+  for (const active of [false, true]) {
+    const width = advance - 1;
+    saveSvg(`tab_${name}_${active ? 'on' : 'off'}`, width, 18, `
+      <rect x=".5" y=".5" width="${width - 1}" height="17" rx="8.5" fill="url(#${active ? 'active' : 'glass'})" stroke="url(#edge)" stroke-width=".8"/>
+      <path d="M9 2h${width - 18}" stroke="#eef7ff" stroke-opacity="${active ? '.32' : '.13'}" stroke-linecap="round"/>
+      ${pixelText(caption, width / 2, 4, 10, true, active ? '#f5fbff' : '#d4ddea')}
+    `);
+  }
+}
+saveSvg('btn_send_green', 109, 20, `
+  <rect x=".5" y=".5" width="108" height="19" rx="9.5" fill="url(#green)" stroke="#dcffe5" stroke-opacity=".62" stroke-width=".8"/>
+  <path d="M11 2h87" stroke="#e2ffea" stroke-opacity=".25" stroke-linecap="round"/>
+  ${pixelText('Отправить', 54.5, 5, 10, true, '#f3fff5')}
+`);
+
+const uiPath = 'assets/sunconsole/font/ui.json';
+const ui = JSON.parse(Buffer.from(entries[uiPath]).toString());
+for (const provider of ui.providers) {
+  if (provider.type !== 'bitmap' || provider.file.endsWith('bg_sheet.png')) continue;
+  provider.ascent = provider.file.includes('tab_') || provider.file.includes('close_') || provider.file.includes('minimize') ? 7 : 12;
+  provider.height = provider.file.includes('tab_') ? 18 : provider.file.includes('title') ? 16 : provider.file.includes('send') ? 20 : 18;
+}
+ui.providers.push({ type: 'bitmap', file: 'sunconsole:gui/minimize.png', height: 18, ascent: 7, chars: ['\uE111'] });
+ui.providers = ui.providers.filter((p, index, list) => p.file !== 'sunconsole:gui/minimize.png' || index === list.findIndex(q => q.file === p.file));
+entries[uiPath] = strToU8(JSON.stringify(ui, null, 2));
+
+const fixture = { canvas_width: 480, canvas_height: 216, row_height: 9, log_top: 72, log_rows: 14, tab_advances: [48, 48, 64, 68] };
+entries['assets/sunconsole/layout.json'] = strToU8(JSON.stringify(fixture, null, 2));
+const archive = Object.fromEntries(Object.keys(entries).sort().map(name => [name, [entries[name], { mtime: new Date('2026-01-01T00:00:00Z') }]]));
+fs.writeFileSync(packPath, zipSync(archive, { level: 6 }));
+console.log(`Built ${packPath}`);
