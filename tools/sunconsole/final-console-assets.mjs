@@ -56,6 +56,27 @@ entries['assets/siftdonor/font/head_pixels.json']=strToU8(JSON.stringify({provid
 const control=JSON.parse(JSON.stringify(logFont));
 for(const p of control.providers)if(p.type==='bitmap')p.ascent=8;
 const defaultFont=JSON.parse(Buffer.from(entries['assets/minecraft/font/default.json']).toString());
+const rankProviders=defaultFont.providers.filter(p=>p.type==='bitmap'&&p.height===10&&/(prefix|rank|owner|dmoder|dadmin|dmladmin|dglmoder|dstmoder)/.test(p.file));
+entries['assets/siftdonor/font/rank_prefixes.json']=strToU8(JSON.stringify({providers:rankProviders},null,2));
+const crests=[],seenCrests=new Set();
+for(const p of rankProviders){
+ const [namespace,texture]=p.file.split(':'),source=PNG.sync.read(Buffer.from(entries[`assets/${namespace}/textures/${texture}`]));
+ const width=source.width/[...p.chars[0]].length,cellHeight=source.height/p.chars.length;
+ for(const [row,line]of p.chars.entries())for(const [column,char]of [...line].entries()){
+  if(char==='\0'||seenCrests.has(char))continue;seenCrests.add(char);
+  const png=new PNG({width:24,height:24});
+  for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+   const sx=column*width+Math.floor(x/20*10),sy=row*cellHeight+Math.floor(y/20*Math.min(15,cellHeight));
+   const from=(sy*source.width+sx)*4,to=((y+2)*24+x+2)*4;
+   for(let channel=0;channel<4;channel++)png.data[to+channel]=source.data[from+channel];
+  }
+  const file=`rank_crest_${char.codePointAt(0).toString(16)}`;
+  png.data[png.data.length-4]=255;png.data[png.data.length-3]=255;png.data[png.data.length-2]=255;png.data[png.data.length-1]=1;
+  entries[`assets/siftdonor/textures/gui/${file}.png`]=PNG.sync.write(png);
+  crests.push({type:'bitmap',file:`siftdonor:gui/${file}.png`,height:24,ascent:-2,chars:[char]});
+ }
+}
+entries['assets/siftdonor/font/rank_crests.json']=strToU8(JSON.stringify({providers:crests},null,2));
 control.providers.unshift(...defaultFont.providers.filter(p=>p.type==='bitmap'&&p.chars.some(row=>row.includes('\uA402')||row.includes('\uA403'))));
 entries['assets/siftdonor/font/control.json']=strToU8(JSON.stringify(control,null,2));
 const formButton=JSON.parse(JSON.stringify(control));
