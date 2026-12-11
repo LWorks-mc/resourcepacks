@@ -1,0 +1,59 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {Resvg} from '@resvg/resvg-js';
+import {PNG} from 'pngjs';
+import {unzipSync,zipSync,strToU8} from 'fflate';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const file=path.join(root,'grief/pack.zip'),entries=unzipSync(fs.readFileSync(file));
+const vanilla=unzipSync(fs.readFileSync(process.env.MINECRAFT_CLIENT_JAR||'C:/Users/7bylo/AppData/Roaming/.tlauncher/legacy/Minecraft/game/versions/Fabric 1.21.11/Fabric 1.21.11.jar'));
+const url=b=>'data:image/png;base64,'+Buffer.from(b).toString('base64');
+function render(namespace,name,w,h,body){
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}<rect x="${w-.5}" y="${h-.5}" width=".5" height=".5" fill="white" fill-opacity=".01"/></svg>`;
+ entries[`assets/${namespace}/textures/gui/${name}.png`]=new Resvg(svg,{fitTo:{mode:'width',value:w*2}}).render().asPng();
+}
+function crop(source,x,y,w,h){const p=PNG.sync.read(Buffer.from(source)),o=new PNG({width:w,height:h});PNG.bitblt(p,o,x,y,w,h,0,0);return PNG.sync.write(o);}
+const chest=vanilla['assets/minecraft/textures/entity/chest/normal.png'];
+function face(x,texture=chest){
+ const out=new PNG({width:14,height:14});
+ PNG.bitblt(PNG.sync.read(crop(texture,x,14,14,5)),out,0,0,14,5,0,0);
+ PNG.bitblt(PNG.sync.read(crop(texture,x,33,14,10)),out,0,0,14,10,0,4);
+ if(x===14)PNG.bitblt(PNG.sync.read(crop(texture,1,1,2,4)),out,0,0,2,4,6,3);
+ return url(PNG.sync.write(out));
+}
+const chestArt=`<ellipse cx="25" cy="44" rx="17" ry="3" fill="#000" fill-opacity=".25"/><image width="14" height="14" transform="matrix(${18/14} ${9/14} ${-18/14} ${9/14} 25 5)" href="${url(crop(chest,28,0,14,14))}" image-rendering="optimizeSpeed"/><image width="14" height="14" transform="matrix(${18/14} ${9/14} 0 ${20/14} 7 14)" href="${face(14)}" image-rendering="optimizeSpeed"/><image width="14" height="14" transform="matrix(${18/14} ${-9/14} 0 ${20/14} 25 23)" href="${face(0)}" image-rendering="optimizeSpeed"/><path d="M25 23L43 14V34L25 43Z" fill="#000" fill-opacity=".12"/>`;
+for(const i of [0,5])render('siftdonor',`icon_${i}`,48,48,chestArt);
+const ender=vanilla['assets/minecraft/textures/entity/chest/ender.png'];
+render('siftdonor','event_ender_chest',48,48,`<ellipse cx="25" cy="44" rx="17" ry="3" fill="#000" fill-opacity=".25"/><image width="14" height="14" transform="matrix(${18/14} ${9/14} ${-18/14} ${9/14} 25 5)" href="${url(crop(ender,28,0,14,14))}" image-rendering="optimizeSpeed"/><image width="14" height="14" transform="matrix(${18/14} ${9/14} 0 ${20/14} 7 14)" href="${face(14,ender)}" image-rendering="optimizeSpeed"/><image width="14" height="14" transform="matrix(${18/14} ${-9/14} 0 ${20/14} 25 23)" href="${face(0,ender)}" image-rendering="optimizeSpeed"/>`);
+render('siftdonor','salary_diamond',48,48,`<image x="2" y="2" width="44" height="44" href="${url(vanilla['assets/minecraft/textures/item/diamond.png'])}" image-rendering="optimizeSpeed"/>`);
+const ghostSvg=fs.readFileSync(path.join(root,'tools/siftdonor/reference/ghost-laptop.svg'),'utf8');
+const ghost=new Resvg(ghostSvg,{fitTo:{mode:'width',value:400}}).render().asPng();
+entries['assets/siftdonor/textures/gui/ghost-laptop.png']=ghost;
+render('siftdonor','icon_4',48,48,`<image x="2" y="4" width="44" height="38" preserveAspectRatio="xMidYMid meet" href="${url(ghost)}"/>`);
+
+const ref=path.join(root,'tools/siftdonor/reference');
+function joined(name,h){const p=PNG.sync.read(fs.readFileSync(path.join(ref,name))),o=new PNG({width:928,height:h});PNG.bitblt(p,o,0,0,928,h,0,0);return url(PNG.sync.write(o));}
+const sides=fs.readFileSync(path.join(ref,'dglass7_36x252_35520f60.png'));
+const top=joined('sheet_top_464.png',52),bottom=joined('sheet_bot_464.png',54),left=url(crop(sides,0,0,32,252)),right=url(crop(sides,36,0,32,252));
+const height=280;
+render('sunconsole','bg_sheet',480,height,`<rect x="16" y="26" width="448" height="${height-53}" fill="#11131c" fill-opacity="${92/255}"/><image x="0" y="0" width="480" height="26" preserveAspectRatio="none" href="${top}"/><image x="0" y="26" width="16" height="${height-53}" preserveAspectRatio="none" href="${left}"/><image x="464" y="26" width="16" height="${height-53}" preserveAspectRatio="none" href="${right}"/><image x="0" y="${height-27}" width="480" height="27" preserveAspectRatio="none" href="${bottom}"/><rect x="9.5" y="65.5" width="461" height="140" rx="10" fill="#10131e" fill-opacity=".4" stroke="#d5e0f5" stroke-opacity=".4" stroke-width=".65"/><rect x="16" y="216" width="448" height="${height-224}" rx="10" fill="#1b2737" fill-opacity=".8"/>`);
+render('sunconsole','field_sheet',480,64,`<defs><mask id="aperture"><rect width="480" height="30" fill="white"/><rect x="28" y="6" width="424" height="16" fill="black"/></mask><linearGradient id="field" x2="0" y2="1"><stop stop-color="#161e24"/><stop offset="1" stop-color="#161e24"/></linearGradient></defs><g mask="url(#aperture)"><rect x="20" y="1" width="440" height="27" rx="9" fill="url(#field)" stroke="#b4c6de" stroke-opacity=".65" stroke-width=".7"/></g><rect x="28" y="6" width="424" height="16" fill="#7ba7c7" fill-opacity=".18"/>`);
+const ui=JSON.parse(Buffer.from(entries['assets/sunconsole/font/ui.json']).toString());
+for(const p of ui.providers)if(p.file?.endsWith('/bg_sheet.png')){p.height=height;p.ascent=8;}
+for(const p of ui.providers)if(p.file?.endsWith("/close_x.png"))p.ascent=11;
+const windowFont={providers:[ui.providers.find(p=>p.type==='space'),{type:'bitmap',file:'sunconsole:gui/bg_sheet.png',height,ascent:-47,chars:['\uE100\uE101\uE102\uE103']}]};
+entries['assets/sunconsole/font/window.json']=strToU8(JSON.stringify(windowFont,null,2));
+entries['assets/sunconsole/font/ui.json']=strToU8(JSON.stringify(ui,null,2));
+const tabFont=JSON.parse(Buffer.from(entries['assets/sunconsole/font/text.json']).toString());
+for(const p of tabFont.providers)if(p.type==='bitmap'){p.height=12;p.ascent=4;}
+entries['assets/siftdonor/font/console_tab.json']=strToU8(JSON.stringify(tabFont,null,2));
+const buttonDefs=`<defs><linearGradient id="edge" x2=".8" y2="1"><stop stop-color="#f5f8ff" stop-opacity=".85"/><stop offset=".45" stop-color="#afbed5" stop-opacity=".3"/><stop offset="1" stop-color="#dde8ff" stop-opacity=".65"/></linearGradient><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#54bcf7"/><stop offset="1" stop-color="#1263bd"/></linearGradient><linearGradient id="glass" x2=".2" y2="1"><stop stop-color="#a4b2c7" stop-opacity=".36"/><stop offset=".2" stop-color="#20232d" stop-opacity=".38"/><stop offset="1" stop-color="#535b6b" stop-opacity=".32"/></linearGradient></defs>`;
+for(const [name,advance]of [['all',48],['chat',48],['console',64],['commands',68]])for(const active of [false,true])render('sunconsole',`tab_${name}_${active?'on':'off'}`,advance-1,18,buttonDefs+`<rect x=".5" y=".5" width="${advance-2}" height="17" rx="8.5" fill="url(#${active?'blue':'glass'})" stroke="url(#edge)" stroke-width=".7"/>`);
+render('sunconsole','btn_send_green',124,24,buttonDefs+`<rect width="124" height="24" rx="12" fill="#1b2737"/><rect x=".5" y=".5" width="123" height="23" rx="11.5" fill="url(#blue)" stroke="url(#edge)" stroke-width=".7"/>`);
+entries['assets/sunconsole/layout.json']=strToU8(JSON.stringify({canvas_width:480,canvas_height:280,input_width:432,log_top:72,log_rows:14,row_height:9,back_x:10,close_x:450},null,2));
+const blur=JSON.parse(Buffer.from(vanilla['assets/minecraft/post_effect/blur.json']).toString());
+blur.passes=blur.passes.slice(0,2);
+for(const pass of blur.passes){for(const value of pass.uniforms.BlurConfig){if(value.name==='BlurDir')value.value=[0,0];if(value.name==='Radius')value.value=1;}}
+entries['compat_75/assets/minecraft/post_effect/blur.json']=strToU8(JSON.stringify(blur,null,2));
+fs.writeFileSync(file,zipSync(Object.fromEntries(Object.keys(entries).sort().map(key=>[key,[entries[key],{mtime:new Date('2026-01-01T00:00:00Z')}]])),{level:6}));
+console.log('Added Minecraft chest, ghost laptop, sharp background and integrated console frame');

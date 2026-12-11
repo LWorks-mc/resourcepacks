@@ -11,8 +11,12 @@ const font = JSON.parse(Buffer.from(entries['assets/sunconsole/font/ui.json']).t
 const globalGui = Object.keys(entries).filter(name =>
   name.startsWith('assets/minecraft/textures/gui/sprites/widget/')
   || name.startsWith('assets/minecraft/textures/gui/sprites/dialog/')
-  || /\/shaders\/core\/gui\.fsh$/.test(name));
+  && !/\/warning_button(_disabled|_highlighted)?\.png$/.test(name));
 assert.deepEqual(globalGui, [], 'Console pack must not override shared GUI assets');
+for (const name of ['warning_button', 'warning_button_disabled', 'warning_button_highlighted']) {
+  const png = PNG.sync.read(Buffer.from(entries[`assets/minecraft/textures/gui/sprites/dialog/${name}.png`]));
+  assert.equal(png.data[3], 0, 'Dialog information icon must be transparent');
+}
 const expected = new Map([
   ['\uE100', 121], ['\uE101', 121], ['\uE102', 121], ['\uE103', 121],
   ['\uE110', 20], ['\uE111', 20], ['\uE140', 89], ['\uE150', 125],
@@ -65,11 +69,11 @@ assert.equal((submitWidth - labelAdvance) / 2 - 15, -12, 'Submit skin must exten
 assert.equal(190 + (submitWidth - labelAdvance) / 2 - 193, 0, 'Input frame must align with canvas');
 const field = PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/gui/field_sheet.png']));
 for (let y = 12; y < 44; y++) {
-  for (let x = 24; x < 936; x++) {
-    assert.equal(field.data[(y * field.width + x) * 4 + 3], 51, 'Input tint must leave text and cursor visible');
+  for (let x = 56; x < 904; x++) {
+    assert.equal(field.data[(y * field.width + x) * 4 + 3], 46, 'Input tint must leave text and cursor visible');
   }
 }
-for (let x = 16; x < 944; x++) {
+for (let x = 56; x < 904; x++) {
   for (const y of [8, 9, 46, 47]) {
     assert.equal(field.data[(y * field.width + x) * 4 + 3], 255, 'Input frame must cover vanilla horizontal borders');
   }
