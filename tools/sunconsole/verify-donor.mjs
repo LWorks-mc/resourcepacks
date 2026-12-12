@@ -36,4 +36,22 @@ const windowFont=JSON.parse(Buffer.from(entries['assets/sunconsole/font/window.j
 assert.equal(windowFont.providers.find(p=>p.type==='bitmap').height,280);
 const pagerFont=JSON.parse(Buffer.from(entries['assets/siftdonor/font/pager_text.json']).toString());
 assert.equal(pagerFont.providers.find(p=>p.type==='bitmap').height,12);
-console.log('Verified glyph widths, fitted frames, seamless right edges, control fonts, and focus filters');
+const crests=JSON.parse(Buffer.from(entries['assets/siftdonor/crest-crops.json']).toString());
+for(const crest of crests){
+ const image=file=>PNG.sync.read(Buffer.from(entries[`assets/${file.replace(':','/textures/')}`]));
+ const original=image(crest.source),result=image(crest.file);
+ assert.equal(result.width,48);assert.equal(result.height,48);
+ assert.equal(crest.width,14,`${crest.file}: the crest ends at the gap before the prefix`);
+ assert.equal(crest.scale,3,`${crest.file}: preserve the original pixel grid`);
+ assert(Math.abs(48-crest.width*crest.scale-2*crest.dx)<=1);
+ assert(Math.abs(48-crest.height*crest.scale-2*crest.dy)<=1);
+ for(let y=0;y<48;y++)for(let x=0;x<48;x++){
+  if(x===47&&y===47)continue;
+  const index=(y*48+x)*4;
+  const inside=x>=crest.dx&&x<crest.dx+crest.width*crest.scale&&y>=crest.dy&&y<crest.dy+crest.height*crest.scale;
+  if(!inside){assert.equal(result.data[index+3],0);continue;}
+  const source=((crest.y+Math.floor((y-crest.dy)/crest.scale))*original.width+crest.x+Math.floor((x-crest.dx)/crest.scale))*4;
+  assert.deepEqual(result.data.subarray(index,index+4),original.data.subarray(source,source+4),crest.file);
+ }
+}
+console.log(`Verified glyph widths, fitted frames, focus filters and ${crests.length} centered crests with intact source pixels and shadows`);

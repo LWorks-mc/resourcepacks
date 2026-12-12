@@ -20,6 +20,7 @@ for (const name of ['warning_button', 'warning_button_disabled', 'warning_button
 const expected = new Map([
   ['\uE100', 121], ['\uE101', 121], ['\uE102', 121], ['\uE103', 121],
   ['\uE110', 20], ['\uE111', 20], ['\uE140', 89], ['\uE150', 125],
+  ['\uE170', 73],
   ['\uE160', 121], ['\uE161', 121], ['\uE162', 121], ['\uE163', 121],
   ['\uE120', 48], ['\uE121', 48], ['\uE122', 48], ['\uE123', 48],
   ['\uE124', 64], ['\uE125', 64], ['\uE126', 68], ['\uE127', 68]
@@ -52,6 +53,10 @@ for (const provider of font.providers) {
   }
 }
 assert.equal(expected.size, 0, 'Missing console glyphs');
+assert.equal(-210+480-276+73-7,60,'Compact submission label must fit the native 64px hitbox');
+assert.equal(450-210,240,'Input skin must align with the console left edge');
+const compact=PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/gui/btn_send_compact.png']));
+for(let y=2;y<22;y++)for(let x=4;x<68;x++)assert(compact.data[((y*2)*compact.width+x*2)*4+3]>245,'Compact skin must cover every native button pixel');
 const send = PNG.sync.read(Buffer.from(entries['assets/sunconsole/textures/gui/btn_send_green.png']));
 assert.equal(send.width, 248);
 assert.equal(send.height, 48);

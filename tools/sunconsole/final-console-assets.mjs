@@ -58,26 +58,45 @@ for(const p of control.providers)if(p.type==='bitmap')p.ascent=8;
 const defaultFont=JSON.parse(Buffer.from(entries['assets/minecraft/font/default.json']).toString());
 const rankProviders=defaultFont.providers.filter(p=>p.type==='bitmap'&&p.height===10&&/(prefix|rank|owner|dmoder|dadmin|dmladmin|dglmoder|dstmoder)/.test(p.file));
 entries['assets/siftdonor/font/rank_prefixes.json']=strToU8(JSON.stringify({providers:rankProviders},null,2));
-const crests=[],seenCrests=new Set();
+const crests=[],crestCrops=[],seenCrests=new Set();
 for(const p of rankProviders){
  const [namespace,texture]=p.file.split(':'),source=PNG.sync.read(Buffer.from(entries[`assets/${namespace}/textures/${texture}`]));
  const width=source.width/[...p.chars[0]].length,cellHeight=source.height/p.chars.length;
  for(const [row,line]of p.chars.entries())for(const [column,char]of [...line].entries()){
   if(char==='\0'||seenCrests.has(char))continue;seenCrests.add(char);
-  const png=new PNG({width:24,height:24});
-  for(let y=0;y<20;y++)for(let x=0;x<20;x++){
-   const sx=column*width+Math.floor(x/20*10),sy=row*cellHeight+Math.floor(y/20*Math.min(15,cellHeight));
-   const from=(sy*source.width+sx)*4,to=((y+2)*24+x+2)*4;
+  const png=new PNG({width:48,height:48});
+  const ink=x=>Array.from({length:cellHeight},(_,y)=>source.data[((row*cellHeight+y)*source.width+column*width+x)*4+3]).some(alpha=>alpha>16);
+  let start=0;while(start<width&&!ink(start))start++;
+  if(start>=width)continue;
+  const coverage=x=>Array.from({length:cellHeight},(_,y)=>source.data[((row*cellHeight+y)*source.width+column*width+x)*4+3]).reduce((sum,alpha)=>sum+alpha,0);
+  const candidates=Array.from({length:Math.min(width,Math.ceil(cellHeight*1.4))-Math.floor(cellHeight*.6)},(_,i)=>Math.floor(cellHeight*.6)+i);
+  const gap=candidates.reduce((best,x)=>coverage(x)<coverage(best)?x:best,candidates[0]);
+  let y0=cellHeight,y1=0;
+  for(let y=0;y<cellHeight;y++)for(let x=start;x<gap;x++)if(source.data[((row*cellHeight+y)*source.width+column*width+x)*4+3]>16){y0=Math.min(y0,y);y1=Math.max(y1,y+1);}
+  const scale=Math.floor(48/Math.max(gap-start,y1-y0)),cw=(gap-start)*scale,ch=(y1-y0)*scale,dx=Math.floor((48-cw)/2),dy=Math.floor((48-ch)/2);
+  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
+   const sx=column*width+start+Math.floor(x/scale),sy=row*cellHeight+y0+Math.floor(y/scale);
+   const from=(sy*source.width+sx)*4,to=((y+dy)*48+x+dx)*4;
    for(let channel=0;channel<4;channel++)png.data[to+channel]=source.data[from+channel];
   }
   const file=`rank_crest_${char.codePointAt(0).toString(16)}`;
   png.data[png.data.length-4]=255;png.data[png.data.length-3]=255;png.data[png.data.length-2]=255;png.data[png.data.length-1]=1;
   entries[`assets/siftdonor/textures/gui/${file}.png`]=PNG.sync.write(png);
+  crestCrops.push({char,source:p.file,x:column*width+start,y:row*cellHeight+y0,width:gap-start,height:y1-y0,scale,dx,dy,file:`siftdonor:gui/${file}.png`});
+  const large=new PNG({width:136,height:96}),largeScale=5,largeX=(136-(gap-start)*largeScale)/2,largeY=Math.floor((96-(y1-y0)*largeScale)/2);
+  for(let y=0;y<(y1-y0)*largeScale;y++)for(let x=0;x<(gap-start)*largeScale;x++){
+   const from=((row*cellHeight+y0+Math.floor(y/largeScale))*source.width+column*width+start+Math.floor(x/largeScale))*4,to=((y+largeY)*136+x+largeX)*4;
+   for(let channel=0;channel<4;channel++)large.data[to+channel]=source.data[from+channel];
+  }
+  large.data[large.data.length-4]=255;large.data[large.data.length-3]=255;large.data[large.data.length-2]=255;large.data[large.data.length-1]=1;
+  entries[`assets/siftdonor/textures/gui/donor_${char.codePointAt(0).toString(16)}.png`]=PNG.sync.write(large);
   crests.push({type:'bitmap',file:`siftdonor:gui/${file}.png`,height:24,ascent:-2,chars:[char]});
  }
 }
 entries['assets/siftdonor/font/rank_crests.json']=strToU8(JSON.stringify({providers:crests},null,2));
-control.providers.unshift(...defaultFont.providers.filter(p=>p.type==='bitmap'&&p.chars.some(row=>row.includes('\uA402')||row.includes('\uA403'))));
+entries['assets/siftdonor/crest-crops.json']=strToU8(JSON.stringify(crestCrops,null,2));
+control.providers.unshift(...rankProviders,...defaultFont.providers.filter(p=>p.type==='bitmap'&&p.chars.some(row=>row.includes('\uA402')||row.includes('\uA403'))));
+for(const p of control.providers)if(p.chars?.some(row=>row.includes('\uA403')))p.ascent=6;
 entries['assets/siftdonor/font/control.json']=strToU8(JSON.stringify(control,null,2));
 const formButton=JSON.parse(JSON.stringify(control));
 for(const p of formButton.providers)if(p.type==='bitmap'&&p.file?.endsWith('/text.png'))p.ascent=12;
@@ -93,6 +112,13 @@ entries['assets/siftdonor/font/header_icons.json']=strToU8(JSON.stringify(header
 const buttonDefs=`<defs><linearGradient id="edge" x2=".8" y2="1"><stop stop-color="#f5f8ff" stop-opacity=".85"/><stop offset=".45" stop-color="#afbed5" stop-opacity=".3"/><stop offset="1" stop-color="#dde8ff" stop-opacity=".65"/></linearGradient><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#54bcf7"/><stop offset="1" stop-color="#1263bd"/></linearGradient><linearGradient id="glass" x2=".2" y2="1"><stop stop-color="#a4b2c7" stop-opacity=".36"/><stop offset=".2" stop-color="#20232d" stop-opacity=".38"/><stop offset="1" stop-color="#535b6b" stop-opacity=".32"/></linearGradient></defs>`;
 for(const [name,advance]of [['all',48],['chat',48],['console',64],['commands',68]])for(const active of [false,true])render('sunconsole',`tab_${name}_${active?'on':'off'}`,advance-1,18,buttonDefs+`<rect x=".5" y=".5" width="${advance-2}" height="17" rx="8.5" fill="url(#${active?'blue':'glass'})" stroke="url(#edge)" stroke-width=".7"/>`);
 render('sunconsole','btn_send_green',124,24,buttonDefs+`<rect width="124" height="24" rx="12" fill="#1b2737"/><rect x=".5" y=".5" width="123" height="23" rx="11.5" fill="url(#blue)" stroke="url(#edge)" stroke-width=".7"/>`);
+render('sunconsole','btn_send_compact',72,24,buttonDefs+`<rect width="72" height="24" rx="9" fill="#1b2737"/><rect x=".5" y=".5" width="71" height="23" rx="8.5" fill="url(#blue)" stroke="url(#edge)" stroke-width=".7"/>`);
+ui.providers=ui.providers.filter(p=>p.file!=='sunconsole:gui/btn_send_compact.png');
+ui.providers.push({type:'bitmap',file:'sunconsole:gui/btn_send_compact.png',height:24,ascent:15,chars:['\uE170']});
+entries['assets/sunconsole/font/ui.json']=strToU8(JSON.stringify(ui,null,2));
+const sendFont=JSON.parse(JSON.stringify(control));
+for(const p of sendFont.providers)if(p.type==='bitmap'&&p.file?.endsWith('/text.png'))p.ascent=10;
+entries['assets/siftdonor/font/console_send.json']=strToU8(JSON.stringify(sendFont,null,2));
 entries['assets/sunconsole/layout.json']=strToU8(JSON.stringify({canvas_width:480,canvas_height:280,input_width:432,log_top:72,log_rows:14,row_height:9,back_x:10,close_x:450},null,2));
 const blur=JSON.parse(Buffer.from(vanilla['assets/minecraft/post_effect/blur.json']).toString());
 blur.passes=blur.passes.slice(0,2);
