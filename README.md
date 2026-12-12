@@ -5,7 +5,11 @@
 
 ## Grief (ReallyWorld)
 - **Основной (1.20+):** `https://raw.githubusercontent.com/LWorks-mc/resourcepacks/main/grief/pack.zip`
-- **Legacy (1.16.5–1.19.4):** `https://raw.githubusercontent.com/LWorks-mc/resourcepacks/main/grief/pack-legacy.zip`
+- **Действующий Legacy (1.16.5–1.19.4):** `https://raw.githubusercontent.com/LWorks-mc/resourcepacks/main/grief/pack-legacy-live.zip`
+- **Исходная legacy-сборка:** `https://raw.githubusercontent.com/LWorks-mc/resourcepacks/main/grief/pack-legacy.zip`
+
+Прод выдаёт игрокам прямые ссылки GitHub. ReallyUtils проверяет обновления раз в
+15 минут; локальные файлы используются для кеша и вычисления SHA-1.
 
 ## Донатные меню
 
