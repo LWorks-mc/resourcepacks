@@ -172,45 +172,72 @@ function chevron(p,x,y,w,c,d){
 const free=blank()
 {
  const a=frame(88,54,'orange')
- for(let j=0;j<20;j++)band(a,2,2+j,38-j*2,'f7842b')
- for(let j=0;j<21;j++)band(a,45+j*2,44-j,41-j*2,'e75320')
- paste(a,plus,8,7)
- tower(a,27,10,3);tower(a,69,6,6)
- stamp(a,zoom(gold,2),39,1,'c24213')
- tower(a,61,24,3);tower(a,73,30,1)
- shine(a,35,5,'ffd652');shine(a,23,20,'ffc754')
- label(a,'БОНУСЫ ЗА',3,32,'99121e');label(a,'СОЦСЕТИ',3,41,'99121e')
+ const pile=mask(main,50,59,48,36,([r,g,b],x,y)=>!(r===224&&g===145&&b===50)&&!(r===236&&g===164&&b===56)&&r!==255)
+ const stack=mask(main,69,36,15,28,([r,g,b])=>r>=200&&b<95&&![224,236,242].includes(r))
+ paste(a,stack,58,4)
+ paste(a,pile,38,9)
+ for(let j=0;j<15;j++)band(a,38,28+j,10,'f66b26')
+ const gift=zoom(gold,2)
+ stamp(a,gift,22,1,'c64014')
+ paste(a,plus,7,9)
+ label(a,'БОНУСЫ',3,32,'99121e')
+ label(a,'ЗА СОЦСЕТИ',3,41,'99121e')
  paste(free,a,48,36)
 }
 {
  const a=frame(70,54,'sand')
- for(let i=0;i<5;i++)band(a,5+i*6,6,3,'ae845f')
- for(let j=0;j<6;j++){band(a,8+2*j,16+j*2,4,'c29465');band(a,10+2*j,17+j*2,3,'c29465')}
- hourglass(a,37,3)
+ paste(a,crop(main,106,110,66,21),2,2)
+ for(let j=0;j<9;j++)band(a,2,20+j,36-4*j,'d2b37d')
+ const timer=canvas(30,36)
+ hourglass(timer,0,0)
+ paste(a,crop(timer,0,0,27,27),40,2)
+ paste(a,crop(timer,0,29,27,6),40,29)
  const clock=mask(originalFree,171,45,17,20,([r,g,b],x,y)=>((x-8)**2+(y-10)**2<72||y<7)&&(b>120||r<170||r>241))
- paste(a,clock,13,9)
- label(a,'НАГРАДЫ',3,32,'89563e');label(a,'ЗА ВРЕМЯ',3,41,'89563e')
+ stamp(a,clock,13,9,'b78751')
+ label(a,'НАГРАДЫ',3,32,'89563e')
+ label(a,'ЗА ВРЕМЯ',3,41,'89563e')
  paste(free,a,138,36)
 }
 {
  const a=frame(70,54,'aqua')
- for(let j=0;j<17;j++)band(a,2,j+2,33-j*2,'47b4cd')
- for(const [x,y,w] of [[4,15,12],[39,39,24],[6,25,12],[43,6,18],[50,32,12]])water(a,x,y,w,'80d5e0')
- const pool=mask(originalFree,69,95,46,26,([r,g,b],x,y)=>!(x>=33&&y<6)&&(r>83||b<145||g<109))
- paste(a,pool,15,5)
+ for(let j=0;j<14;j++)band(a,2,2+j,28-2*j,'43b0ca')
+ for(const [x,y,w] of [[4,10,12],[48,40,12],[6,22,12],[46,30,18],[29,34,12]])water(a,x,y,w,'80d5e0')
+ const pool=mask(originalFree,69,95,46,29,([r,g,b],x,y)=>{
+  if(Math.abs(x-22.5)>Math.min(22,4+2*y,55-2*y))return false
+  if(x>=33&&y<6)return false
+  return !(r===14&&g===148&&b===222)&&!(r===30&&g===168&&b===238)
+ })
+ paste(a,pool,13,4)
+ for(const x of [22,28]){
+  box(a,x,10,2,8,'6986a1')
+  box(a,x-2,9,3,2,'a7bcd1')
+  box(a,x-2,9,3,1,'f6fcff')
+  box(a,x,10,1,7,'e1eaf2')
+ }
+ for(let y of [13,16])band(a,23,y,5,'b5c6e0')
  const z=['11111','00010','00100','01000','11111']
  for(const [x,y] of [[52,10],[59,4]])z.forEach((s,j)=>[...s].forEach((v,i)=>{if(v==='1')pixel(a,x+i,y+j,'d2f6ff')}))
- label(a,'АФК',3,32,'145784');label(a,'БАССЕЙН',3,41,'145784')
+ label(a,'АФК',3,32,'145784')
+ label(a,'БАССЕЙН',3,41,'145784')
  paste(free,a,48,90)
 }
 {
  const a=frame(88,54,'violet')
- for(let j=0;j<29;j++)band(a,2,2+j,43-j,'946ac1')
- for(let j=0;j<24;j++)band(a,85-j,2+j,1+j,'9f77c9')
- chevron(a,9,15,17,'75d996','386456');chevron(a,9,5,17,'9cecae','498b66')
- anvil(a,36,13)
- for(const [x,y] of [[33,12],[74,7],[79,29]])shine(a,x,y,'e7b6ff')
- for(let j=0;j<11;j++){const h=j<4?j+3:10-j;band(a,60-h,j+2,h*2+1,j<3?'baffee':j<6?'48ebc5':'23b69e');pixel(a,60-h,j+2,'dcfff4')}
+ for(let j=0;j<32;j++){
+  const h=Math.min(j,31-j)
+  band(a,48-h,2+j,21+2*h,'75509f')
+ }
+ const hammer=mask(main,104,39,12,17,([r,g,b],x,y)=>y<7?x>=1:y<9?x>=1&&x<11:x>=5&&x<9)
+ paste(a,hammer,6,6)
+ chevron(a,22,15,13,'66c18f','3c7855')
+ chevron(a,22,6,13,'9ce3ad','498b66')
+ anvil(a,40,13)
+ for(const [x,y] of [[44,10],[77,6]])shine(a,x,y,'e6bfff')
+ for(let j=0;j<10;j++){
+  const h=j<3?j+3:9-j
+  band(a,64-h,j+3,h*2+1,j<3?'baffee':j<6?'48ebc5':'23b69e')
+  pixel(a,64-h,j+3,'dcfff4')
+ }
  label(a,'АПГРЕЙДЕР',3,41,'4f3166')
  paste(free,a,120,90)
 }
