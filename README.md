@@ -17,3 +17,7 @@
 Генерация графики и проверки описаны в [tools/siftdonor/README.md](tools/siftdonor/README.md).
 Значки донатов вырезаны по промежутку перед префиксом с сохранением пикселей и тени.
 Рабочая копия тестового пака находится в ветке `grief-test`.
+
+## Funtime
+
+[Скачать Java-пак Funtime с редактором китов](https://raw.githubusercontent.com/LWorks-mc/resourcepacks/main/funtime/pack.zip)
